@@ -6,831 +6,572 @@
   <title>Match-3 Endless TMA</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    :root {
-      --bg-color: #18222d;
-      --secondary-bg: #23303f;
-      --text-color: #ffffff;
-      --accent-color: #3390ec;
-      --success-color: #2ecc71;
-      --danger-color: #ff4d4f;
-    }
-
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
-      margin: 0;
-      padding: 0;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      background-color: var(--bg-color);
-      color: var(--text-color);
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      overflow: hidden;
-      touch-action: none;
-    }
-
-    body {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: 16px;
-      gap: 12px;
-    }
-
-    .header {
-      width: 100%;
-      max-width: 380px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-
-    .stats-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--secondary-bg);
-      padding: 12px 16px;
-      border-radius: 16px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-    }
-
-    .stat-box {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .stat-label {
-      font-size: 11px;
-      text-transform: uppercase;
-      opacity: 0.7;
-      letter-spacing: 0.5px;
-    }
-
-    .stat-value {
-      font-size: 20px;
-      font-weight: 800;
-    }
-
-    .level-badge {
-      background: var(--accent-color);
-      padding: 6px 12px;
-      border-radius: 12px;
-      font-weight: 700;
-      font-size: 14px;
-    }
-
-    .timer-container {
-      width: 100%;
-      height: 10px;
-      background: var(--secondary-bg);
-      border-radius: 99px;
-      overflow: hidden;
-    }
-
-    .timer-bar {
-      height: 100%;
-      width: 100%;
-      background: linear-gradient(90deg, #00c6ff, #0072ff);
-      transition: width 0.1s linear, background 0.3s;
-    }
-
-    .timer-bar.danger {
-      background: linear-gradient(90deg, #ff416c, #ff4b2b);
-    }
-
-    .board-wrapper {
-      position: relative;
-      background: var(--secondary-bg);
-      padding: 8px;
-      border-radius: 18px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .board {
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      grid-template-rows: repeat(8, 1fr);
-      gap: 4px;
-      width: 344px;
-      height: 344px;
-      max-width: 86vw;
-      max-height: 86vw;
-      aspect-ratio: 1 / 1;
-    }
-
-    .tile {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 26px;
-      line-height: 1;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-      cursor: pointer;
-      transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.15s, opacity 0.18s;
-    }
-
-    @media (max-width: 400px) {
-      .tile {
-        font-size: 6.2vw;
-      }
-    }
-
-    .tile.selected {
-      background: rgba(51, 144, 236, 0.45);
-      transform: scale(1.08);
-      box-shadow: 0 0 0 2px var(--accent-color);
-    }
-
-    .tile.matched {
-      transform: scale(0);
-      opacity: 0;
-    }
-
-    .toast {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%) scale(0.8);
-      background: rgba(0, 0, 0, 0.85);
-      color: #fff;
-      padding: 10px 20px;
-      border-radius: 20px;
-      font-weight: 800;
-      font-size: 18px;
-      pointer-events: none;
-      opacity: 0;
-      transition: all 0.25s ease;
-      z-index: 10;
-      white-space: nowrap;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translate(-50%, -50%) scale(1);
-    }
-
-    .footer {
-      width: 100%;
-      max-width: 380px;
-      display: flex;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-
-    .btn {
-      flex: 1;
-      padding: 12px;
-      border: none;
-      border-radius: 12px;
-      background: var(--secondary-bg);
-      color: var(--text-color);
-      font-weight: 600;
-      font-size: 14px;
-      cursor: pointer;
-      transition: opacity 0.2s;
-    }
-
-    .btn:active {
-      opacity: 0.7;
-    }
-
-    .overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 22, 30, 0.92);
-      backdrop-filter: blur(6px);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      padding: 24px;
-      text-align: center;
-      z-index: 100;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s;
-    }
-
-    .overlay.active {
-      opacity: 1;
-      pointer-events: all;
-    }
-
-    .overlay h2 {
-      font-size: 26px;
-    }
-
-    .overlay p {
-      font-size: 16px;
-      opacity: 0.85;
-      max-width: 320px;
-    }
-
-    .overlay-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      width: 100%;
-      max-width: 280px;
-      margin-top: 6px;
-    }
-
-    .btn-primary {
-      background: var(--accent-color);
-      color: #fff;
-      padding: 14px 24px;
-      border: none;
-      border-radius: 14px;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      width: 100%;
-    }
-
-    .btn-ad {
-      background: var(--success-color);
-      color: #0b1912;
-      padding: 14px 24px;
-      border: none;
-      border-radius: 14px;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-      width: 100%;
-    }
+    :root{--gold:#ffd54a}
+    *{box-sizing:border-box;user-select:none;-webkit-user-select:none;margin:0;padding:0}
+    html,body{width:100%;height:100%;background:radial-gradient(circle at 50% 0,#4a1668,#140a24 70%);color:#fff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden;touch-action:none}
+    body{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px;gap:10px}
+    .header,.footer,.sponsor{width:100%;max-width:380px;flex-shrink:0}
+    .header{display:flex;flex-direction:column;gap:8px}
+    .stats-row{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,213,74,.35);padding:10px 14px;border-radius:16px}
+    .stat-box{display:flex;flex-direction:column}
+    .stat-label{font-size:11px;text-transform:uppercase;opacity:.7}
+    .stat-value{font-size:22px;font-weight:900;color:var(--gold);text-shadow:0 0 10px rgba(255,213,74,.7)}
+    .level-badge{background:linear-gradient(180deg,#ff2e63,#b0003a);padding:6px 14px;border-radius:12px;font-weight:800;font-size:15px}
+    .timer-container{height:10px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden}
+    .timer-bar{height:100%;width:100%;background:linear-gradient(90deg,#08d9d6,#3390ec);transition:width .1s linear}
+    .timer-bar.danger{background:linear-gradient(90deg,#ff416c,#ff4b2b);animation:blink .4s infinite}
+    .goal{font-size:12px;text-align:center;background:rgba(111,211,255,.18);border-radius:10px;padding:6px;color:#bff0ff}
+    .board-wrapper{position:relative;background:rgba(10,4,24,.75);padding:8px;border-radius:18px;border:3px solid var(--gold);animation:neon 2.4s linear infinite;flex-shrink:0}
+    @keyframes neon{0%,100%{box-shadow:0 0 20px #ff2e63}33%{box-shadow:0 0 20px #ffd54a}66%{box-shadow:0 0 20px #08d9d6}}
+    @keyframes blink{50%{opacity:.4}}
+    .board{display:grid;gap:4px;width:min(344px,86vw);height:min(344px,86vw)}
+    .fx{position:absolute;inset:0;pointer-events:none;z-index:20;overflow:visible}
+    .p{position:absolute;font-size:16px}
+    .tile{position:relative;display:flex;align-items:center;justify-content:center;font-size:calc(min(344px,86vw)/var(--n)*.56);line-height:1;background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.04));box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);border-radius:10px;cursor:pointer;transition:transform .18s}
+    .tile i{font-style:normal}
+    .tile[data-ice]{background:linear-gradient(135deg,#f2fcff,#8fdcff 55%,#4fb8ff);box-shadow:inset 0 0 0 3px #fff,0 0 10px #6fd3ff}
+    .tile[data-ice] i{opacity:.5}
+    .tile[data-ice]::before{content:"";position:absolute;inset:0;border-radius:10px;background:repeating-linear-gradient(125deg,transparent 0 9px,rgba(255,255,255,.55) 9px 11px)}
+    .tile[data-ice="1"]::before{opacity:.15}.tile[data-ice="2"]::before{opacity:.6}
+    .tile[data-ice="3"]{background:linear-gradient(135deg,#bfeaff,#2f8fe0 55%,#0a4fa8);box-shadow:inset 0 0 0 4px #fff,0 0 14px #2fb4ff}
+    .tile[data-ice="3"]::before{opacity:1}
+    .tile[data-ice]::after{content:"❄"attr(data-ice);position:absolute;top:-5px;right:-5px;min-width:22px;height:20px;padding:0 4px;border-radius:10px;background:#0a74d9;border:2px solid #fff;color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;z-index:2}
+    .tile.sp{animation:glow .7s ease-in-out infinite alternate}
+    .tile.sp i{font-size:1.2em;position:relative;z-index:1}
+    .tile.sp-b{background:radial-gradient(circle,rgba(255,60,60,.7),rgba(255,60,60,.1) 75%);--gc:#ff3b3b}
+    .tile.sp-t{background:radial-gradient(circle,rgba(47,180,255,.7),rgba(47,180,255,.1) 75%);--gc:#2fb4ff}
+    .tile.sp-s{background:radial-gradient(circle,rgba(255,213,74,.85),rgba(255,120,0,.15) 75%);--gc:gold}
+    @keyframes glow{from{box-shadow:0 0 6px var(--gc);transform:scale(1)}to{box-shadow:0 0 22px var(--gc),0 0 6px #fff inset;transform:scale(1.07)}}
+    .tile.selected{background:rgba(51,144,236,.5);transform:scale(1.08);box-shadow:0 0 0 2px #3390ec}
+    .tile.matched{animation:boom .26s forwards}
+    .tile.crack{animation:crack .25s}
+    .tile.fall{animation:fall .3s cubic-bezier(.3,.9,.4,1)}
+    .tile.hint{animation:hint .9s ease-in-out infinite}
+    @keyframes boom{40%{transform:scale(1.4);filter:brightness(3)}100%{transform:scale(0);opacity:0}}
+    @keyframes crack{30%{transform:rotate(-10deg) scale(1.12);filter:brightness(2.5)}70%{transform:rotate(10deg) scale(.92)}}
+    @keyframes fall{from{transform:translateY(-90%);opacity:.2}to{transform:none;opacity:1}}
+    @keyframes hint{50%{transform:scale(1.15);background:rgba(46,204,113,.5)}}
+    .toast{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.6);background:rgba(0,0,0,.8);color:var(--gold);padding:10px 20px;border-radius:20px;font-weight:900;font-size:20px;pointer-events:none;opacity:0;transition:all .2s;z-index:30;white-space:nowrap;text-shadow:0 0 12px gold}
+    .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+    .toast.big{font-size:30px;color:#fff;background:linear-gradient(90deg,#ff2e63,#ff9800);box-shadow:0 0 30px #ff2e63}
+    .flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:50}
+    .footer{display:flex;gap:10px}
+    .btn{flex:1;padding:11px;border:1px solid rgba(255,255,255,.15);border-radius:12px;background:rgba(255,255,255,.1);color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+    .btn:active{opacity:.7}
+    .footer.ads .btn{background:rgba(46,204,113,.2);color:#6dffa8}
+    .sponsor{text-align:center;font-size:13px;font-weight:700;padding:9px;border-radius:10px;background:linear-gradient(90deg,#ff2e63,#ff9800);cursor:pointer}
+    .overlay{position:fixed;inset:0;background:rgba(15,6,28,.94);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;z-index:100;opacity:0;pointer-events:none;transition:opacity .25s}
+    .overlay.active{opacity:1;pointer-events:all}
+    .overlay h2{font-size:26px;color:var(--gold)}
+    .overlay p{font-size:16px;max-width:320px;min-height:42px}
+    .overlay-actions{display:flex;flex-direction:column;gap:10px;width:100%;max-width:290px}
+    .btn-primary,.btn-ad,.btn-spin{padding:14px 24px;border:none;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;width:100%}
+    .btn-primary{background:#3390ec;color:#fff}
+    .btn-ad{background:#2ecc71;color:#0b1912}
+    .btn-spin{background:linear-gradient(180deg,#ffd54a,#ff9800);color:#2b1700;animation:glow .6s infinite alternate;--gc:gold}
+    .btn-spin:disabled{opacity:.5;animation:none}
+    .slot{display:flex;gap:8px;padding:12px;border-radius:20px;background:linear-gradient(180deg,#7a1020,#3d0710);box-shadow:0 0 28px rgba(255,200,50,.45)}
+    .reel{width:72px;height:84px;font-size:44px;display:flex;align-items:center;justify-content:center;background:#0f161e;border-radius:14px;border:2px solid var(--gold)}
+    .reel.spin{animation:jit .1s infinite}
+    @keyframes jit{50%{transform:translateY(5px)}}
+    .reel.win{animation:hint .5s 4}
   </style>
 </head>
 <body>
-
+  <div class="flash" id="flash"></div>
   <div class="header">
     <div class="stats-row">
-      <div class="stat-box">
-        <span class="stat-label">Счёт</span>
-        <span class="stat-value" id="score">0</span>
-      </div>
+      <div class="stat-box"><span class="stat-label">Счёт</span><span class="stat-value" id="score">0</span></div>
       <div class="level-badge" id="level">Ур. 1</div>
-      <div class="stat-box" style="text-align: right;">
-        <span class="stat-label">Рекорд</span>
-        <span class="stat-value" id="best-score">0</span>
-      </div>
+      <div class="stat-box" style="text-align:right"><span class="stat-label">Рекорд</span><span class="stat-value" id="best-score">0</span></div>
     </div>
-    <div class="timer-container">
-      <div class="timer-bar" id="timer-bar"></div>
-    </div>
+    <div class="timer-container"><div class="timer-bar" id="timer-bar"></div></div>
+    <div class="goal" id="goal"></div>
   </div>
 
-  <div class="board-wrapper">
+  <div class="board-wrapper" id="wrap">
     <div class="board" id="board"></div>
-    <div class="toast" id="toast">Комбо x2!</div>
+    <div class="fx" id="fx"></div>
+    <div class="toast" id="toast"></div>
   </div>
 
   <div class="footer">
     <button class="btn" id="shuffle-btn">🔀 Перемешать (-50)</button>
     <button class="btn" id="share-btn">🏆 Поделиться</button>
+    <button class="btn" id="snd-btn" style="flex:0 0 48px">🔊</button>
   </div>
+  <div class="footer ads"><button class="btn" id="time-ad-btn">⏱ Время на максимум</button></div>
+  <a class="sponsor" id="sponsor-btn">🎁 Бонус +5 сек ›</a>
 
-  <!-- Модальное окно между уровнями -->
   <div class="overlay" id="level-up-modal">
-    <h2 id="level-up-title">Уровень 2!</h2>
-    <p>Темп игры растёт. Нажми кнопку, чтобы продолжить на новом уровне.</p>
+    <h2 id="level-up-title">Лёд растоплен!</h2>
+    <p id="slot-text">Крути слот — выиграй бонус!</p>
+    <div class="slot" id="slot"><div class="reel">❓</div><div class="reel">❓</div><div class="reel">❓</div></div>
     <div class="overlay-actions">
-      <button class="btn-ad" id="next-level-ad-btn">🚀 Продолжить на новом уровне</button>
+      <button class="btn-spin" id="spin-btn">🎰 Крутить бесплатно</button>
+      <button class="btn-ad" id="next-level-ad-btn">🚀 Следующий уровень</button>
     </div>
   </div>
 
-  <!-- Экран проигрыша -->
   <div class="overlay" id="game-over">
     <h2>Время вышло!</h2>
     <p>Ваш счёт: <strong id="final-score">0</strong></p>
     <div class="overlay-actions">
-      <button class="btn-ad" id="revive-ad-btn">🎬 +15 сек за просмотр (Реклама)</button>
+      <button class="btn-ad" id="revive-ad-btn">🎬 +15 сек</button>
       <button class="btn-primary" id="restart-btn">Играть снова</button>
     </div>
   </div>
 
   <script>
-    // --- 1. Безопасная инициализация Telegram WebApp ---
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     const isTMA = Boolean(tg && tg.initData && tg.initData.length > 0);
-
     if (isTMA) {
-      try {
-        tg.ready();
-        tg.expand();
-        if (typeof tg.disableVerticalSwipes === 'function') {
-          tg.disableVerticalSwipes();
-        }
-        if (tg.themeParams?.bg_color) {
-          document.documentElement.style.setProperty('--bg-color', tg.themeParams.bg_color);
-        }
-        if (tg.themeParams?.secondary_bg_color) {
-          document.documentElement.style.setProperty('--secondary-bg', tg.themeParams.secondary_bg_color);
-        }
-        if (tg.themeParams?.text_color) {
-          document.documentElement.style.setProperty('--text-color', tg.themeParams.text_color);
-        }
-        if (tg.themeParams?.button_color) {
-          document.documentElement.style.setProperty('--accent-color', tg.themeParams.button_color);
-        }
-      } catch (e) {
-        console.warn('TMA init warning:', e);
-      }
+      try { tg.ready(); tg.expand(); if (typeof tg.disableVerticalSwipes === 'function') tg.disableVerticalSwipes(); } catch (e) {}
     }
-
     function haptic(type = 'light') {
       if (!isTMA || !tg.HapticFeedback) return;
       try {
-        if (type === 'success' || type === 'error') {
-          tg.HapticFeedback.notificationOccurred(type);
-        } else {
-          tg.HapticFeedback.impactOccurred(type);
-        }
+        if (type === 'success' || type === 'error') tg.HapticFeedback.notificationOccurred(type);
+        else tg.HapticFeedback.impactOccurred(type);
       } catch (e) {}
     }
 
-    // --- 2. Настройки игры ---
     const AD_URL = 'https://uplcm.com/4/12323843';
-    const SIZE = 8;
-    const GEMS = ['💎', '🔥', '🍀', '⚡', '🔮', '🍋'];
+    const ALL_GEMS = ['💎', '🔥', '🍀', '⚡', '🔮', '🍋'];
+    const SP = { '💣': 'b', '⏱': 't', '7️⃣': 's' };      // спец-клетки: бомба, часы, семёрка
+    const isSp = g => g in SP;
     const INITIAL_TIME = 45;
-    const LEVEL_STEP_SCORE = 1000;
+    const SLOT_SYMBOLS = ['⏱', '⏱', '💎', '💎', '🍀', '🍀', '⭐', '⭐', '7️⃣'];
+    const PARTS = ['✨', '🪙', '⭐', '💫'];
 
-    let grid = [];
-    let score = 0;
-    let bestScore = 0;
-    let level = 1;
-    let pendingLevel = 1;
-    let timeLeft = INITIAL_TIME;
-    let isLocked = false;
-    let isPausedForLevel = false;
-    let isGameOver = false;
-    let reviveUsedInRun = false;
-    let selectedTile = null;
-    let timerInterval = null;
+    let SIZE = 5, gems = ALL_GEMS.slice(0, 4), grid = [], ice = [];
+    let score = 0, bestScore = 0, level = 1, pendingLevel = 1, timeLeft = INITIAL_TIME;
+    let isLocked = false, isPausedForLevel = false, isGameOver = false, reviveUsedInRun = false;
+    let isAway = false, selectedTile = null, timerInterval = null, hintTimeout = null;
+    let lastTimeAd = 0, lastSponsor = 0, spinning = false, spinsUsed = 0, sound = true, AC = null;
 
-    // Элементы DOM
-    const boardEl = document.getElementById('board');
-    const scoreEl = document.getElementById('score');
-    const bestScoreEl = document.getElementById('best-score');
-    const levelEl = document.getElementById('level');
-    const timerBarEl = document.getElementById('timer-bar');
-    const toastEl = document.getElementById('toast');
-    const levelUpModalEl = document.getElementById('level-up-modal');
-    const levelUpTitleEl = document.getElementById('level-up-title');
-    const nextLevelAdBtn = document.getElementById('next-level-ad-btn');
-    const gameOverEl = document.getElementById('game-over');
-    const finalScoreEl = document.getElementById('final-score');
-    const reviveAdBtn = document.getElementById('revive-ad-btn');
+    const $ = id => document.getElementById(id);
+    const boardEl = $('board'), scoreEl = $('score'), bestScoreEl = $('best-score'), toastEl = $('toast');
+    const timerBarEl = $('timer-bar'), levelUpModalEl = $('level-up-modal'), gameOverEl = $('game-over');
+    const spinBtn = $('spin-btn'), slotEl = $('slot'), fxEl = $('fx'), wrapEl = $('wrap'), flashEl = $('flash');
+    const sleep = ms => new Promise(res => setTimeout(res, ms));
 
-    function openAdLink() {
-      if (isTMA && typeof tg.openLink === 'function') {
-        tg.openLink(AD_URL);
-      } else {
-        window.open(AD_URL, '_blank', 'noopener,noreferrer');
+    // ---------- Звук и эффекты ----------
+    function tone(f, d = .12, type = 'sine', v = .1, delay = 0) {
+      if (!sound) return;
+      try {
+        AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+        const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + delay;
+        o.type = type; o.frequency.value = f;
+        g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+        o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d);
+      } catch (e) {}
+    }
+    const winSound = () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .18, 'triangle', .12, i * .08));
+    const boomSound = () => { tone(90, .35, 'sawtooth', .18); tone(50, .4, 'square', .1); };
+    function flash(col) { flashEl.style.background = col; flashEl.animate([{ opacity: .65 }, { opacity: 0 }], { duration: 380 }); }
+    function shake(p = 7) {
+      wrapEl.animate([{ transform: 'none' }, { transform: `translate(${-p}px,${p / 2}px)` }, { transform: `translate(${p}px,${-p / 2}px)` },
+        { transform: `translate(${-p / 2}px,${-p / 2}px)` }, { transform: 'none' }], { duration: 320 });
+    }
+    function burst(r, c, n, list = PARTS) {
+      const t = getTileEl(r, c); if (!t) return;
+      const w = fxEl.getBoundingClientRect(), b = t.getBoundingClientRect();
+      const x = b.left - w.left + b.width / 2, y = b.top - w.top + b.height / 2;
+      for (let i = 0; i < n; i++) {
+        const p = document.createElement('span');
+        p.className = 'p'; p.textContent = list[Math.floor(Math.random() * list.length)];
+        p.style.left = x + 'px'; p.style.top = y + 'px'; fxEl.appendChild(p);
+        const a = Math.random() * 6.28, d = 30 + Math.random() * 70;
+        p.animate([{ transform: 'translate(-50%,-50%) scale(1.2)', opacity: 1 },
+          { transform: `translate(calc(-50% + ${Math.cos(a) * d}px),calc(-50% + ${Math.sin(a) * d + 35}px)) scale(.3) rotate(${Math.random() * 540}deg)`, opacity: 0 }],
+          { duration: 550 + Math.random() * 400, easing: 'ease-out' }).onfinish = () => p.remove();
       }
     }
+    function showToast(text, big = false) {
+      toastEl.textContent = text;
+      toastEl.classList.toggle('big', big);
+      toastEl.classList.add('show');
+      clearTimeout(showToast.t);
+      showToast.t = setTimeout(() => toastEl.classList.remove('show'), big ? 1100 : 850);
+    }
 
-    // --- 3. Сохранение рекорда ---
-    function loadBestScore() {
+    function openAdLink() {
+      isAway = true;
       try {
-        const local = parseInt(localStorage.getItem('m3_best') || '0', 10);
-        bestScore = isNaN(local) ? 0 : local;
-        bestScoreEl.textContent = bestScore;
-      } catch (e) {
-        bestScore = 0;
-      }
+        if (isTMA && typeof tg.openLink === 'function') tg.openLink(AD_URL);
+        else if (!window.open(AD_URL, '_blank', 'noopener,noreferrer')) {
+          const a = document.createElement('a');
+          a.href = AD_URL; a.target = '_blank'; a.rel = 'noopener';
+          document.body.appendChild(a); a.click(); a.remove();
+        }
+      } catch (e) {}
+      setTimeout(() => { if (!document.hidden) isAway = false; }, 1500);
+    }
 
+    function loadBestScore() {
+      try { bestScore = parseInt(localStorage.getItem('m3_best') || '0', 10) || 0; } catch (e) {}
+      bestScoreEl.textContent = bestScore;
       if (isTMA && tg.CloudStorage) {
         try {
           tg.CloudStorage.getItem('m3_best', (err, val) => {
-            if (!err && val) {
-              bestScore = Math.max(bestScore, parseInt(val, 10) || 0);
-              bestScoreEl.textContent = bestScore;
-            }
+            if (!err && val) { bestScore = Math.max(bestScore, parseInt(val, 10) || 0); bestScoreEl.textContent = bestScore; }
           });
         } catch (e) {}
       }
     }
-
-    function saveBestScore() {
+    function setScore(add = 0) {
+      score += add; scoreEl.textContent = score;
+      if (add) scoreEl.animate([{ transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 220 });
       if (score > bestScore) {
-        bestScore = score;
-        bestScoreEl.textContent = bestScore;
-        try {
-          localStorage.setItem('m3_best', bestScore.toString());
-        } catch (e) {}
-        if (isTMA && tg.CloudStorage) {
-          try {
-            tg.CloudStorage.setItem('m3_best', bestScore.toString());
-          } catch (e) {}
-        }
+        bestScore = score; bestScoreEl.textContent = bestScore;
+        try { localStorage.setItem('m3_best', String(bestScore)); } catch (e) {}
+        if (isTMA && tg.CloudStorage) { try { tg.CloudStorage.setItem('m3_best', String(bestScore)); } catch (e) {} }
       }
     }
-
-    // --- 4. Логика игрового поля ---
-    function randomGem() {
-      return GEMS[Math.floor(Math.random() * GEMS.length)];
+    function setBar() {
+      const pct = Math.max(0, (timeLeft / INITIAL_TIME) * 100);
+      timerBarEl.style.width = pct + '%';
+      timerBarEl.classList.toggle('danger', pct < 25);
+    }
+    const iceLeft = () => ice.flat().filter(v => v > 0).length;
+    function updateBadge() {
+      $('level').textContent = `Ур. ${level}`;
+      $('goal').textContent = `🧊 Разбей весь лёд: осталось ${iceLeft()} — собирай тройки на ледяных клетках`;
     }
 
-    function showToast(text) {
-      toastEl.textContent = text;
-      toastEl.classList.add('show');
-      setTimeout(() => toastEl.classList.remove('show'), 900);
+    // ---------- Поле ----------
+    const randomGem = () => gems[Math.floor(Math.random() * gems.length)];
+    function newCell(r, c) {
+      const x = Math.random();
+      grid[r][c] = x < 0.035 ? '💣' : x < 0.065 ? '⏱' : randomGem();
     }
-
-    function initBoard() {
+    function fillGems() {
       let attempts = 0;
       do {
-        grid = [];
-        for (let r = 0; r < SIZE; r++) {
-          grid[r] = [];
-          for (let c = 0; c < SIZE; c++) {
-            let gem;
-            do {
-              gem = randomGem();
-            } while (
-              (c >= 2 && grid[r][c - 1] === gem && grid[r][c - 2] === gem) ||
-              (r >= 2 && grid[r - 1][c] === gem && grid[r - 2][c] === gem)
-            );
-            grid[r][c] = gem;
-          }
+        for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+          let g;
+          do { g = randomGem(); } while (
+            (c >= 2 && grid[r][c - 1] === g && grid[r][c - 2] === g) ||
+            (r >= 2 && grid[r - 1][c] === g && grid[r - 2][c] === g));
+          grid[r][c] = g;
         }
         attempts++;
       } while (!hasPossibleMoves() && attempts < 20);
     }
-
-    function renderBoard() {
+    function initBoard() {
+      SIZE = Math.min(8, 4 + level);                       // 5x5 → 6x6 → 7x7 → 8x8
+      gems = ALL_GEMS.slice(0, level < 3 ? 4 : level < 5 ? 5 : 6);
+      grid = []; ice = [];
+      for (let r = 0; r < SIZE; r++) { grid[r] = []; ice[r] = Array(SIZE).fill(0); }
+      fillGems();
+      const cells = [];
+      for (let i = 0; i < SIZE * SIZE; i++) cells.push(i);
+      cells.sort(() => Math.random() - 0.5);
+      grid[Math.floor(cells[0] / SIZE)][cells[0] % SIZE] = '💣';      // сразу видно бомбу и часы
+      grid[Math.floor(cells[1] / SIZE)][cells[1] % SIZE] = '⏱';
+      const count = Math.min(Math.floor(SIZE * SIZE * 0.45), 2 + level * 2);
+      const maxHp = Math.min(3, 1 + Math.floor((level - 1) / 2));
+      cells.sort(() => Math.random() - 0.5);
+      for (let i = 0; i < count; i++) ice[Math.floor(cells[i] / SIZE)][cells[i] % SIZE] = i === 0 ? maxHp : 1 + Math.floor(Math.random() * maxHp);
+    }
+    function setupLevel() {
+      initBoard();
+      boardEl.style.gridTemplateColumns = `repeat(${SIZE},1fr)`;
+      boardEl.style.gridTemplateRows = `repeat(${SIZE},1fr)`;
+      boardEl.style.setProperty('--n', SIZE);
+      renderBoard(); updateBadge();
+      showToast(`Уровень ${level}! Разбей лёд 🧊`, true);
+    }
+    function renderBoard(fresh) {
       boardEl.innerHTML = '';
-      for (let r = 0; r < SIZE; r++) {
-        for (let c = 0; c < SIZE; c++) {
-          const tile = document.createElement('div');
-          tile.className = 'tile';
-          tile.dataset.r = r;
-          tile.dataset.c = c;
-          tile.textContent = grid[r][c];
-          if (selectedTile && selectedTile.r === r && selectedTile.c === c) {
-            tile.classList.add('selected');
-          }
-          boardEl.appendChild(tile);
-        }
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+        const tile = document.createElement('div'), g = grid[r][c];
+        tile.className = 'tile' + (isSp(g) ? ` sp sp-${SP[g]}` : '');
+        tile.dataset.r = r; tile.dataset.c = c;
+        tile.innerHTML = `<i>${g}</i>`;
+        if (ice[r][c] > 0) tile.dataset.ice = ice[r][c];
+        if (fresh && fresh.has(`${r},${c}`)) tile.classList.add('fall');
+        if (selectedTile && selectedTile.r === r && selectedTile.c === c) tile.classList.add('selected');
+        boardEl.appendChild(tile);
       }
+      scheduleHint();
     }
-
-    function getTileEl(r, c) {
-      return boardEl.querySelector(`.tile[data-r="${r}"][data-c="${c}"]`);
-    }
+    const getTileEl = (r, c) => boardEl.querySelector(`.tile[data-r="${r}"][data-c="${c}"]`);
 
     function findMatches() {
-      const matched = new Set();
-
-      for (let r = 0; r < SIZE; r++) {
-        for (let c = 0; c < SIZE - 2; c++) {
-          const gem = grid[r][c];
-          if (!gem) continue;
-          if (grid[r][c + 1] === gem && grid[r][c + 2] === gem) {
-            let k = c;
-            while (k < SIZE && grid[r][k] === gem) {
-              matched.add(`${r},${k}`);
-              k++;
-            }
-          }
-        }
+      const m = new Set();
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE - 2; c++) {
+        const g = grid[r][c];
+        if (g && !isSp(g) && grid[r][c + 1] === g && grid[r][c + 2] === g) for (let k = c; k < SIZE && grid[r][k] === g; k++) m.add(`${r},${k}`);
       }
-
-      for (let c = 0; c < SIZE; c++) {
-        for (let r = 0; r < SIZE - 2; r++) {
-          const gem = grid[r][c];
-          if (!gem) continue;
-          if (grid[r + 1][c] === gem && grid[r + 2][c] === gem) {
-            let k = r;
-            while (k < SIZE && grid[k][c] === gem) {
-              matched.add(`${k},${c}`);
-              k++;
-            }
-          }
-        }
+      for (let c = 0; c < SIZE; c++) for (let r = 0; r < SIZE - 2; r++) {
+        const g = grid[r][c];
+        if (g && !isSp(g) && grid[r + 1][c] === g && grid[r + 2][c] === g) for (let k = r; k < SIZE && grid[k][c] === g; k++) m.add(`${k},${c}`);
       }
-
-      return Array.from(matched).map(str => {
-        const [r, c] = str.split(',').map(Number);
-        return { r, c };
-      });
+      return Array.from(m).map(s => { const [r, c] = s.split(',').map(Number); return { r, c }; });
     }
-
-    function hasPossibleMoves() {
-      for (let r = 0; r < SIZE; r++) {
-        for (let c = 0; c < SIZE; c++) {
-          if (c < SIZE - 1) {
-            swapData(r, c, r, c + 1);
-            const hasMatch = findMatches().length > 0;
-            swapData(r, c, r, c + 1);
-            if (hasMatch) return true;
-          }
-          if (r < SIZE - 1) {
-            swapData(r, c, r + 1, c);
-            const hasMatch = findMatches().length > 0;
-            swapData(r, c, r + 1, c);
-            if (hasMatch) return true;
-          }
-        }
+    // 💣 — квадрат 3×3, ⏱ — вся строка (+5 сек), 7️⃣ — крест на всё поле; цепная реакция
+    function area(r, c) {
+      const g = grid[r][c], out = [];
+      if (g === '💣') for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) out.push([r + a, c + b]);
+      else if (g === '⏱') for (let k = 0; k < SIZE; k++) out.push([r, k]);
+      else if (g === '7️⃣') for (let k = 0; k < SIZE; k++) out.push([r, k], [k, c]);
+      return out.filter(([a, b]) => a >= 0 && b >= 0 && a < SIZE && b < SIZE);
+    }
+    function expandSpecials(list) {
+      const set = new Set(list.map(x => `${x.r},${x.c}`)), q = [...set].filter(k => { const [r, c] = k.split(',').map(Number); return isSp(grid[r][c]); });
+      while (q.length) {
+        const [r, c] = q.pop().split(',').map(Number);
+        area(r, c).forEach(([a, b]) => { const k = `${a},${b}`; if (!set.has(k)) { set.add(k); if (isSp(grid[a][b])) q.push(k); } });
       }
-      return false;
+      return Array.from(set).map(s => { const [r, c] = s.split(',').map(Number); return { r, c }; });
     }
-
-    function swapData(r1, c1, r2, c2) {
-      const temp = grid[r1][c1];
-      grid[r1][c1] = grid[r2][c2];
-      grid[r2][c2] = temp;
+    const swapData = (r1, c1, r2, c2) => { [grid[r1][c1], grid[r2][c2]] = [grid[r2][c2], grid[r1][c1]]; };
+    function findMove() {
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) for (const [dr, dc] of [[0, 1], [1, 0]]) {
+        const r2 = r + dr, c2 = c + dc;
+        if (r2 >= SIZE || c2 >= SIZE) continue;
+        if (isSp(grid[r][c])) return [[r, c], [r, c]];
+        swapData(r, c, r2, c2);
+        const ok = isSp(grid[r][c]) || findMatches().length > 0;
+        swapData(r, c, r2, c2);
+        if (ok) return [[r, c], [r2, c2]];
+      }
+      return null;
     }
-
+    const hasPossibleMoves = () => findMove() !== null;
+    function scheduleHint() {
+      clearTimeout(hintTimeout);
+      hintTimeout = setTimeout(() => {
+        if (isLocked || isGameOver || isPausedForLevel || isAway) return scheduleHint();
+        const m = findMove();
+        if (m) m.forEach(([r, c]) => getTileEl(r, c)?.classList.add('hint'));
+      }, 6000);
+    }
     function shuffleBoard(manual = false) {
       if (manual) {
-        if (score < 50 || isLocked || isGameOver || isPausedForLevel) {
-          haptic('error');
-          showToast('Нужно 50 очков!');
-          return;
-        }
-        score -= 50;
-        scoreEl.textContent = score;
+        if (isLocked || isGameOver || isPausedForLevel) return;
+        if (score < 50) openAdLink(); else setScore(-50);
       }
-
       const flat = grid.flat();
       let tries = 0;
       do {
-        for (let i = flat.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [flat[i], flat[j]] = [flat[j], flat[i]];
-        }
-        for (let r = 0; r < SIZE; r++) {
-          for (let c = 0; c < SIZE; c++) {
-            grid[r][c] = flat[r * SIZE + c];
-          }
-        }
+        for (let i = flat.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [flat[i], flat[j]] = [flat[j], flat[i]]; }
+        for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) grid[r][c] = flat[r * SIZE + c];
         tries++;
-      } while ((findMatches().length > 0 || !hasPossibleMoves()) && tries < 50);
+      } while (findMatches().length > 0 && tries < 50);
+      if (tries >= 50) fillGems();
+      renderBoard(); haptic('medium'); showToast('🔀 Поле перемешано!');
+    }
 
-      if (tries >= 50) {
-        initBoard();
+    // ---------- Каскад взрывов ----------
+    async function cascade(matches, normal) {
+      let combo = 1;
+      while (matches.length) {
+        const base = matches.length;
+        matches = expandSpecials(matches);
+        let tBonus = 0, broken = 0, hit = 0, boom = false, jackpot = false;
+        matches.forEach(({ r, c }) => {
+          const g = grid[r][c];
+          if (g === '⏱') tBonus += 5;
+          if (g === '💣') boom = true;
+          if (g === '7️⃣') jackpot = true;
+          if (ice[r][c] > 0) { ice[r][c]--; hit++; if (!ice[r][c]) broken++; }
+          const el = getTileEl(r, c);
+          if (el) el.classList.add(ice[r][c] > 0 ? 'crack' : 'matched');
+          burst(r, c, isSp(g) ? 8 : 3);
+          if (ice[r][c] > 0 || hit && !ice[r][c]) burst(r, c, 2, ['❄️', '🧊']);
+        });
+        let spawn = null;
+        if (normal && base >= 4) {                                  // 4 → ⏱, 5 → 💣, 6+ → 7️⃣
+          const m = matches[Math.floor(base / 2)];
+          spawn = { r: m.r, c: m.c, g: base >= 6 ? '7️⃣' : base === 5 ? '💣' : '⏱' };
+        }
+        setScore(matches.length * 10 * combo + broken * 50 + (jackpot ? 200 : 0));
+        timeLeft = Math.min(INITIAL_TIME, timeLeft + Math.max(0.6, base * 0.5 - level * 0.04) + tBonus);
+        if (jackpot) { showToast('💰 ДЖЕКПОТ! 7️⃣7️⃣7️⃣', true); flash('rgba(255,213,74,.9)'); shake(12); winSound(); }
+        else if (boom) { showToast('💥 БУМ!', true); flash('rgba(255,80,40,.8)'); shake(10); boomSound(); }
+        else if (combo >= 3) { showToast(`🔥 МЕГА КОМБО x${combo}!`, true); flash('rgba(255,46,99,.6)'); shake(8); winSound(); }
+        else if (tBonus) { showToast(`⏱ +${tBonus} сек!`); tone(900, .2, 'triangle'); }
+        else if (broken) { showToast('🧊 ЛЁД РАЗБИТ! +50'); flash('rgba(143,220,255,.6)'); shake(5); tone(1200, .15, 'square', .08); }
+        else if (hit) { showToast('🧊 Трещина!'); tone(700, .08, 'square', .08); }
+        else if (combo > 1) { showToast(`🎰 Комбо x${combo}!`); }
+        if (!boom && !jackpot) tone(380 + combo * 90, .1, 'triangle');
+        haptic(boom || jackpot || broken ? 'heavy' : 'medium');
+        await sleep(280);
+
+        const fresh = new Set();
+        matches.forEach(({ r, c }) => { grid[r][c] = null; for (let k = 0; k <= r; k++) fresh.add(`${k},${c}`); });
+        if (spawn) { grid[spawn.r][spawn.c] = spawn.g; burst(spawn.r, spawn.c, 10); }
+        for (let c = 0; c < SIZE; c++) {
+          let e = SIZE - 1;
+          for (let r = SIZE - 1; r >= 0; r--) if (grid[r][c] !== null) { grid[e][c] = grid[r][c]; if (e !== r) grid[r][c] = null; e--; }
+          for (let r = e; r >= 0; r--) newCell(r, c);
+        }
+        renderBoard(fresh); updateBadge();
+        await sleep(320);
+        matches = findMatches(); combo++; normal = true;
       }
-
-      renderBoard();
-      haptic('medium');
-      showToast('Поле перемешано!');
+      isLocked = false;
+      if (iceLeft() === 0) { openLevelUp(level + 1); return; }
+      if (!hasPossibleMoves()) { await sleep(300); shuffleBoard(false); }
     }
-
-    function openLevelUpModal(nextLvl) {
-      pendingLevel = nextLvl;
-      isPausedForLevel = true;
-      levelUpTitleEl.textContent = `Уровень ${nextLvl}!`;
-      levelUpModalEl.classList.add('active');
-      haptic('success');
-    }
-
-    function confirmNextLevelWithAd() {
-      openAdLink();
-      level = pendingLevel;
-      levelEl.textContent = `Ур. ${level}`;
-      timeLeft = Math.min(INITIAL_TIME, timeLeft + 8);
-      isPausedForLevel = false;
-      levelUpModalEl.classList.remove('active');
-      showToast(`Уровень ${level}! +8 сек`);
-    }
-
-    const sleep = ms => new Promise(res => setTimeout(res, ms));
 
     async function handleSwap(r1, c1, r2, c2) {
       if (isLocked || isGameOver || isPausedForLevel) return;
-      isLocked = true;
-      selectedTile = null;
-
-      swapData(r1, c1, r2, c2);
-      renderBoard();
-      haptic('light');
+      isLocked = true; selectedTile = null;
+      swapData(r1, c1, r2, c2); renderBoard(); haptic('light'); tone(300, .06, 'square', .06);
       await sleep(160);
-
-      let matches = findMatches();
-      if (matches.length === 0) {
-        swapData(r1, c1, r2, c2);
-        renderBoard();
-        haptic('error');
-        isLocked = false;
-        return;
-      }
-
-      let combo = 1;
-      let reachedNewLevel = 0;
-
-      while (matches.length > 0) {
-        matches.forEach(({ r, c }) => {
-          const el = getTileEl(r, c);
-          if (el) el.classList.add('matched');
-        });
-
-        const gained = matches.length * 10 * combo;
-        score += gained;
-        scoreEl.textContent = score;
-        saveBestScore();
-
-        const targetLevel = Math.floor(score / LEVEL_STEP_SCORE) + 1;
-        if (targetLevel > level && targetLevel > reachedNewLevel) {
-          reachedNewLevel = targetLevel;
-        } else if (combo > 1) {
-          showToast(`Комбо x${combo}!`);
-        }
-
-        const timeBonus = Math.max(0.8, (matches.length * 0.6) - (level * 0.05));
-        timeLeft = Math.min(INITIAL_TIME, timeLeft + timeBonus);
-
-        haptic(combo > 1 ? 'heavy' : 'medium');
-        await sleep(200);
-
-        matches.forEach(({ r, c }) => {
-          grid[r][c] = null;
-        });
-
-        for (let c = 0; c < SIZE; c++) {
-          let emptyRow = SIZE - 1;
-          for (let r = SIZE - 1; r >= 0; r--) {
-            if (grid[r][c] !== null) {
-              grid[emptyRow][c] = grid[r][c];
-              if (emptyRow !== r) grid[r][c] = null;
-              emptyRow--;
-            }
-          }
-          for (let r = emptyRow; r >= 0; r--) {
-            grid[r][c] = randomGem();
-          }
-        }
-
-        renderBoard();
-        await sleep(200);
-
-        matches = findMatches();
-        combo++;
-      }
-
-      if (!hasPossibleMoves()) {
-        await sleep(300);
-        shuffleBoard(false);
-      }
-
-      isLocked = false;
-
-      if (reachedNewLevel > level) {
-        openLevelUpModal(reachedNewLevel);
-      }
+      const spc = [[r1, c1], [r2, c2]].filter(([r, c]) => isSp(grid[r][c])).map(([r, c]) => ({ r, c }));
+      const matches = spc.length ? spc : findMatches();
+      if (!matches.length) { swapData(r1, c1, r2, c2); renderBoard(); haptic('error'); isLocked = false; return; }
+      await cascade(matches, !spc.length);
+    }
+    async function tapSpecial(r, c) {
+      if (isLocked) return;
+      isLocked = true; selectedTile = null;
+      await cascade([{ r, c }], false);
     }
 
-    // --- 5. Управление (Свайпы + Клики) ---
-    let startX = 0, startY = 0, startTile = null;
+    // ---------- Слот-машина между уровнями ----------
+    const pick = () => SLOT_SYMBOLS[Math.floor(Math.random() * SLOT_SYMBOLS.length)];
+    function openLevelUp(next) {
+      pendingLevel = next; spinsUsed = 0; spinning = false; isPausedForLevel = true;
+      $('level-up-title').textContent = `🧊 Лёд растоплен! Уровень ${next}`;
+      $('slot-text').textContent = 'Крути слот — выиграй бонус!';
+      [...slotEl.children].forEach(r => { r.textContent = '❓'; r.classList.remove('win'); });
+      spinBtn.disabled = false; spinBtn.textContent = '🎰 Крутить бесплатно';
+      levelUpModalEl.classList.add('active');
+      flash('rgba(143,220,255,.8)'); winSound(); haptic('success');
+    }
+    function spin() {
+      if (spinning) return;
+      if (spinsUsed > 0) openAdLink();
+      spinsUsed++; spinning = true; spinBtn.disabled = true;
+      const reels = [...slotEl.children], res = [pick(), pick(), pick()], done = [false, false, false];
+      reels.forEach(r => r.classList.remove('win'));
+      const iv = setInterval(() => { tone(250 + Math.random() * 300, .04, 'square', .04); reels.forEach((r, i) => { if (!done[i]) r.textContent = pick(); }); }, 80);
+      reels.forEach((r, i) => {
+        r.classList.add('spin');
+        setTimeout(() => {
+          done[i] = true; r.textContent = res[i]; r.classList.remove('spin'); haptic('light'); tone(600 + i * 150, .12, 'triangle');
+          if (i === 2) { clearInterval(iv); finishSpin(res); }
+        }, 700 + i * 500);
+      });
+    }
+    function finishSpin(res) {
+      const same = res[0] === res[1] && res[1] === res[2];
+      const pair = res[0] === res[1] || res[1] === res[2] || res[0] === res[2];
+      let text, pts, sec;
+      if (same && res[0] === '7️⃣') { text = '💰 ДЖЕКПОТ! +1000 очков и полное время!'; pts = 1000; sec = INITIAL_TIME; }
+      else if (same) { text = '🎉 Три в ряд! +300 очков и полное время!'; pts = 300; sec = INITIAL_TIME; }
+      else if (pair) { text = '👍 Пара! +100 очков и +10 сек'; pts = 100; sec = 10; }
+      else { text = 'Почти! +30 очков и +3 сек'; pts = 30; sec = 3; }
+      if (pair) { [...slotEl.children].forEach(r => r.classList.add('win')); flash('rgba(255,213,74,.7)'); winSound(); }
+      setScore(pts); timeLeft = Math.min(INITIAL_TIME, timeLeft + sec); setBar();
+      $('slot-text').textContent = text;
+      haptic(pair ? 'success' : 'medium');
+      spinning = false; spinBtn.disabled = false; spinBtn.textContent = '🎰 Ещё спин';
+    }
+    function confirmNextLevel() {
+      if (spinning) return;
+      openAdLink();
+      level = pendingLevel;
+      timeLeft = Math.min(INITIAL_TIME, timeLeft + 12); setBar();
+      isPausedForLevel = false;
+      levelUpModalEl.classList.remove('active');
+      setupLevel();
+    }
 
+    // ---------- Управление ----------
+    let startX = 0, startY = 0, startTile = null;
     boardEl.addEventListener('pointerdown', e => {
       if (isLocked || isGameOver || isPausedForLevel) return;
       const tile = e.target.closest('.tile');
       if (!tile) return;
-
-      startX = e.clientX;
-      startY = e.clientY;
+      startX = e.clientX; startY = e.clientY;
       startTile = { r: Number(tile.dataset.r), c: Number(tile.dataset.c) };
     });
-
     window.addEventListener('pointerup', e => {
-      if (!startTile || isLocked || isGameOver || isPausedForLevel) return;
-
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-      const absX = Math.abs(dx);
-      const absY = Math.abs(dy);
-
-      if (Math.max(absX, absY) > 20) {
-        let targetR = startTile.r;
-        let targetC = startTile.c;
-        if (absX > absY) {
-          targetC += dx > 0 ? 1 : -1;
-        } else {
-          targetR += dy > 0 ? 1 : -1;
-        }
-
-        if (targetR >= 0 && targetR < SIZE && targetC >= 0 && targetC < SIZE) {
-          handleSwap(startTile.r, startTile.c, targetR, targetC);
-        }
-      } else {
-        if (!selectedTile) {
-          selectedTile = startTile;
-          haptic('light');
-          renderBoard();
-        } else {
-          const isAdjacent = Math.abs(selectedTile.r - startTile.r) + Math.abs(selectedTile.c - startTile.c) === 1;
-          if (isAdjacent) {
-            handleSwap(selectedTile.r, selectedTile.c, startTile.r, startTile.c);
-          } else {
-            selectedTile = (selectedTile.r === startTile.r && selectedTile.c === startTile.c) ? null : startTile;
-            renderBoard();
-          }
-        }
-      }
+      if (!startTile || isLocked || isGameOver || isPausedForLevel) { startTile = null; return; }
+      const dx = e.clientX - startX, dy = e.clientY - startY, st = startTile;
       startTile = null;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > 20) {
+        let r = st.r, c = st.c;
+        if (Math.abs(dx) > Math.abs(dy)) c += dx > 0 ? 1 : -1; else r += dy > 0 ? 1 : -1;
+        if (r >= 0 && r < SIZE && c >= 0 && c < SIZE) handleSwap(st.r, st.c, r, c);
+      } else if (!selectedTile && isSp(grid[st.r][st.c])) {
+        tapSpecial(st.r, st.c);                                   // тап по бомбе/часам/семёрке — взрыв
+      } else if (!selectedTile) {
+        selectedTile = st; haptic('light'); renderBoard();
+      } else if (Math.abs(selectedTile.r - st.r) + Math.abs(selectedTile.c - st.c) === 1) {
+        handleSwap(selectedTile.r, selectedTile.c, st.r, st.c);
+      } else {
+        selectedTile = (selectedTile.r === st.r && selectedTile.c === st.c) ? null : st;
+        renderBoard();
+      }
     });
 
-    // --- 6. Таймер и игровой цикл ---
+    // ---------- Таймер и игра ----------
     function startTimer() {
       clearInterval(timerInterval);
       timerInterval = setInterval(() => {
-        if (isGameOver || isPausedForLevel) return;
-
-        const decay = 0.1 * (1 + (level - 1) * 0.12);
-        timeLeft -= decay;
-
-        const pct = Math.max(0, (timeLeft / INITIAL_TIME) * 100);
-        timerBarEl.style.width = `${pct}%`;
-
-        if (pct < 25) {
-          timerBarEl.classList.add('danger');
-        } else {
-          timerBarEl.classList.remove('danger');
-        }
-
-        if (timeLeft <= 0) {
-          endGame();
-        }
+        if (isGameOver || isPausedForLevel || isAway) return;
+        timeLeft -= 0.07 * (1 + (level - 1) * 0.15);
+        setBar();
+        if (timeLeft <= 0) endGame();
       }, 100);
     }
-
     function endGame() {
-      isGameOver = true;
-      haptic('error');
-      finalScoreEl.textContent = score;
-      reviveAdBtn.style.display = reviveUsedInRun ? 'none' : 'block';
+      isGameOver = true; haptic('error');
+      $('final-score').textContent = score;
+      $('revive-ad-btn').style.display = reviveUsedInRun ? 'none' : 'block';
       gameOverEl.classList.add('active');
     }
-
     function reviveWithAd() {
       if (reviveUsedInRun) return;
       openAdLink();
-      reviveUsedInRun = true;
-      isGameOver = false;
-      isLocked = false;
-      timeLeft = 15;
-      timerBarEl.classList.remove('danger');
+      reviveUsedInRun = true; isGameOver = false; isLocked = false; timeLeft = 15; setBar();
       gameOverEl.classList.remove('active');
-      showToast('+15 сек!');
-      haptic('success');
+      showToast('+15 сек!'); haptic('success');
     }
-
     function startNewGame() {
-      score = 0;
-      level = 1;
-      pendingLevel = 1;
-      timeLeft = INITIAL_TIME;
-      isGameOver = false;
-      isLocked = false;
-      isPausedForLevel = false;
-      reviveUsedInRun = false;
-      selectedTile = null;
-
-      scoreEl.textContent = '0';
-      levelEl.textContent = 'Ур. 1';
-      timerBarEl.style.width = '100%';
-      timerBarEl.classList.remove('danger');
-      levelUpModalEl.classList.remove('active');
-      gameOverEl.classList.remove('active');
-
-      initBoard();
-      renderBoard();
-      startTimer();
+      score = 0; level = 1; pendingLevel = 1; timeLeft = INITIAL_TIME;
+      isGameOver = isLocked = isPausedForLevel = reviveUsedInRun = false;
+      selectedTile = null; scoreEl.textContent = '0'; setBar();
+      levelUpModalEl.classList.remove('active'); gameOverEl.classList.remove('active');
+      setupLevel(); startTimer();
     }
 
-    // Кнопки
-    nextLevelAdBtn.addEventListener('click', confirmNextLevelWithAd);
-    reviveAdBtn.addEventListener('click', reviveWithAd);
-    document.getElementById('restart-btn').addEventListener('click', startNewGame);
-    document.getElementById('shuffle-btn').addEventListener('click', () => shuffleBoard(true));
-    document.getElementById('share-btn').addEventListener('click', () => {
-      const text = `Я набрал ${score} очков в Три в ряд! Сможешь побить мой рекорд?`;
-      if (isTMA && typeof tg.switchInlineQuery === 'function') {
-        tg.switchInlineQuery(text, ['users', 'groups', 'channels']);
-      } else {
-        navigator.clipboard?.writeText(text);
-        showToast('Текст скопирован!');
-      }
+    document.addEventListener('visibilitychange', () => { isAway = document.hidden; });
+    if (isTMA && tg.onEvent) {
+      try { tg.onEvent('deactivated', () => { isAway = true; }); tg.onEvent('activated', () => { isAway = false; }); } catch (e) {}
+    }
+    $('next-level-ad-btn').addEventListener('click', confirmNextLevel);
+    spinBtn.addEventListener('click', spin);
+    $('revive-ad-btn').addEventListener('click', reviveWithAd);
+    $('restart-btn').addEventListener('click', startNewGame);
+    $('shuffle-btn').addEventListener('click', () => shuffleBoard(true));
+    $('snd-btn').addEventListener('click', e => { sound = !sound; e.target.textContent = sound ? '🔊' : '🔇'; });
+    $('sponsor-btn').addEventListener('click', () => {
+      if (isGameOver || isPausedForLevel) return;
+      if (Date.now() - lastSponsor < 30000) { showToast('Бонус скоро будет'); return; }
+      lastSponsor = Date.now(); openAdLink();
+      timeLeft = Math.min(INITIAL_TIME, timeLeft + 5); setBar(); showToast('🎁 +5 сек!'); haptic('success');
+    });
+    $('time-ad-btn').addEventListener('click', () => {
+      if (isGameOver || isPausedForLevel) return;
+      if (Date.now() - lastTimeAd < 40000) { showToast('Скоро будет доступно'); return; }
+      lastTimeAd = Date.now(); openAdLink();
+      timeLeft = INITIAL_TIME; setBar(); showToast('⏱ Время полное!'); haptic('success');
+    });
+    $('share-btn').addEventListener('click', () => {
+      const text = `Я набрал ${score} очков и дошёл до ${level} уровня в Три в ряд! Сможешь лучше?`;
+      if (isTMA && typeof tg.switchInlineQuery === 'function') tg.switchInlineQuery(text, ['users', 'groups', 'channels']);
+      else { navigator.clipboard?.writeText(text); showToast('Текст скопирован!'); }
     });
 
-    // Старт после полной загрузки DOM
     loadBestScore();
     startNewGame();
   </script>
